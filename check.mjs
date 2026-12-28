@@ -3,7 +3,7 @@ const S=fs.mkdtempSync(path.join(os.tmpdir(),'dd27-')),R=path.join(import.meta.d
 const T={'.html':'text/html; charset=utf-8','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const bad=[];const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(R,p);if(!fs.existsSync(f)||(BREAK&&p.includes('img/pug'))){bad.push(p);r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'x/x'});fs.createReadStream(f).pipe(r)}).listen(8127,'127.0.0.1');
 const D=S+'/dls'+Date.now();fs.mkdirSync(D);
-const c=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--disable-gpu','--disable-component-update','--disable-background-networking','--remote-debugging-port=9337','--user-data-dir='+S+'/cht'+Date.now(),'about:blank'],{stdio:'ignore'});
+const c=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--disable-gpu','--disable-component-update','--disable-features=OptimizationHints,OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction','--disable-background-networking','--remote-debugging-port=9337','--user-data-dir='+S+'/cht'+Date.now(),'about:blank'],{stdio:'ignore'});
 const W=ms=>new Promise(r=>setTimeout(r,ms));setTimeout(()=>{console.log('ТАЙМАУТ');c.kill();process.exit(1)},LIVE?110000:55000);
 let t;for(let i=0;i<60&&!t;i++){await W(200);try{t=(await(await fetch('http://127.0.0.1:9337/json')).json()).find(x=>x.type=='page')}catch{}}
 const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const P={},err=[],ext=new Set;
