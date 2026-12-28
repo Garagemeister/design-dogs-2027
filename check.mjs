@@ -22,6 +22,17 @@ const r=await ev(`({v:!document.getElementById('vRes').hidden,n:document.getElem
 ok('результат показан',r.v&&r.n,r.n);ok('кнопка скачивания видна',r.dl);ok('ссылки «Поделиться»',r.sh.length==3&&r.sh.every(x=>x.includes(B+'/t/')),r.sh[0]);ok('нет прокрутки вбок на телефоне',r.over<=0,r.over);ok('результат: картинки',await broken()==0);
 await shot('result-mobile',390,844);await shot('result-desktop',1280,800);
 await ev(`document.getElementById('dl').click()`);await W(1500);
+ok('на компьютере кнопки «Поделиться карточкой» нет',await ev(`document.getElementById('shc').hidden`));
+await s('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+const mock=await s('Page.addScriptToEvaluateOnNewDocument',{source:`navigator.canShare=d=>!!d.files;navigator.share=d=>{window.__s={text:d.text,name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,file:d.files[0],act:navigator.userActivation.isActive};return window.__fail?Promise.reject(new DOMException('x',window.__fail)):Promise.resolve()}`});
+await s('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+for(const l of['ru','en']){await go('/#'+l);for(let i=0;i<60&&await ev(`document.getElementById('shc').disabled||document.getElementById('shc').hidden`);i++)await W(100);
+ const tap=()=>s('Runtime.evaluate',{expression:`document.getElementById('shc').click()`,userGesture:true});await tap();await W(200);
+ const d=await ev(`(async()=>{const s=window.__s;if(!s)return null;const b=await createImageBitmap(s.file);return {text:s.text,name:s.name,type:s.type,size:s.size,act:s.act,w:b.width,h:b.height}})()`);
+ ok('карточка файлом '+l,d&&d.type=='image/jpeg'&&d.w>600&&d.size<2e6&&d.act&&d.text.includes(B+'/t/'+d.name.match(/_(\w+)\.jpg/)[1]+'/'+(l=='en'?'#en':'')),JSON.stringify(d));
+ await ev(`window.__fail='AbortError'`);await tap();await W(150);const q1=await ev(`document.getElementById('toast').textContent`);await ev(`window.__fail='NotAllowedError'`);await tap();await W(150);const q2=await ev(`document.getElementById('toast').textContent`);
+ ok('отмена молчит, сбой объясняется '+l,!q1&&!!q2,q2);if(l=='ru')await shot('share-mobile',390,844)}
+await s('Page.removeScriptToEvaluateOnNewDocument',{identifier:mock.result.identifier});await s('Emulation.setTouchEmulationEnabled',{enabled:false});
 await go('/#en');ok('викторина по #en на английском',await ev('document.documentElement.lang')=='en');
 await go('/cards/#ru');ok('колода: 10 карточек, картинки',await ev(`document.querySelectorAll('.card').length`)==10&&await broken()==0);await shot('cards-desktop',1280,800);await shot('cards-mobile',390,844);
 ok('колода → викторина',await ev(`document.getElementById('quiz').href`)==B+'/#ru');
@@ -29,7 +40,7 @@ for(const [ny,lay] of [['0','stats'],['1','corner']]){await ev(`document.querySe
 const f=fs.readdirSync(D);ok('скачано 3 PNG',f.length==3&&f.every(x=>fs.readFileSync(D+'/'+x).subarray(1,4)=='PNG'),f.join(', '));
 for(const k of fs.readdirSync(R+'/t'))for(const l of['ru','en']){await go(`/t/${k}/#${l}`);const h=await ev(`document.getElementById('go').href`),o=await ev(`document.querySelector('[property="og:image"]').content`);const st=(await fetch(o)).status;ok(`открытка ${k} ${l}`,await broken()==0&&h==B+'/#'+l&&st==200)}
 await shot('totem',1280,800);
-for(const o of['quiz','cards'])ok('обложка '+o,(await fetch(B+'/og/'+o+'.png')).status==200);
+for(const o of['quiz','cards'])ok('обложка '+o,await (async()=>{const r=await fetch(B+'/og/'+o+'.jpg'),n=(await r.arrayBuffer()).byteLength;return r.status==200&&n<300000})());
 let miss=0;for(const k of fs.readdirSync(R+'/t'))for(const y of['corner','stats'])for(const n of['ny','regular'])for(const l of['ru','en'])if(!fs.existsSync(`${R}/dl/${k}_${y}_${n}_${l}.webp`))miss++;ok('все 80 карточек для скачивания',!miss);
 ok('нет ошибок в скриптах',!err.length,err.join());ok('нет чужих адресов',!ext.size,[...ext].join());ok('нет ненайденных файлов',!bad.filter(x=>x!='/favicon.ico').length,[...new Set(bad)].join());
 console.log('ошибок:',fail);c.kill();srv.close();process.exit(fail?1:0);

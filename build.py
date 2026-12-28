@@ -58,7 +58,7 @@ def main(base):
     q = (SRC / 'quiz.html').read_text()
     q = common(q, base, '/', '', 'Какая ты собака-дизайнер?',
                'Восемь вопросов о правках, дедлайнах и кофе. Узнай своего тотема на 2027 год и забери его карточку.',
-               '/og/quiz.png')
+               '/og/quiz.jpg')
     q = swap(q, f"const URL_PAGE='{QUIZ}';", "const URL_PAGE=new URL('./',location.href.split('#')[0]).href;")
     q = swap(q, "SH[w]?'https://claude.ai/artifact/'+SH[w]+(S.lang=='en'?'#en':''):URL_PAGE",
              "URL_PAGE+'t/'+w+'/'+(S.lang=='en'?'#en':'')")
@@ -78,7 +78,7 @@ def main(base):
     d = (SRC / 'cards.html').read_text()
     d = common(d, base, '/cards/', '../', 'Design Dogs 2027: вся колода',
                'Десять собак-дизайнеров на 2027 год: от промпт-колли до токен-овчарки. Карточки можно скачать.',
-               '/og/cards.png')
+               '/og/cards.jpg')
     d = swap(d, f"q.href='{QUIZ}#'+S.lang", "q.href='../#'+S.lang")
     d = swap(d, f'href="{QUIZ}" target="_blank" rel="noopener"', 'href="../"')
     d = swap(d, 'src="img/', 'src="../img/')
@@ -94,7 +94,7 @@ def main(base):
         t = (SRC / f'totems/{dog}.html').read_text()
         title = re.search('<title>(.*?)</title>', t).group(1)
         verdict = re.search('<p id="v">(.*?)</p>', t).group(1)
-        t = common(t, base, f'/t/{dog}/', '../../', html.unescape(title), html.unescape(verdict), f'/og/{dog}.png')
+        t = common(t, base, f'/t/{dog}/', '../../', html.unescape(title), html.unescape(verdict), f'/og/{dog}.jpg')
         t = swap(t, f'.href="{QUIZ}"+(L==\'en\'?\'#en\':\'\')', ".href='../../#'+L")
         t = swap(t, f'href="{QUIZ}"', 'href="../../"')
         # картинки открыток совпадают с карточками колоды по содержанию

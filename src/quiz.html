@@ -82,6 +82,7 @@ h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05}
  .res .cardbox img{max-width:320px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.shc{margin:4px 0 20px}.shc:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -119,6 +120,7 @@ h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05}
    <div class="role" id="rRole"></div>
    <p class="verdict" id="rVerdict"></p>
    <p class="fl" id="rFl" hidden></p>
+   <button class="go shc" id="shc" hidden></button>
    <div class="also" id="rAlso"></div>
    <div class="acts">
     <button class="ghost" id="dl" hidden></button>
@@ -206,11 +208,11 @@ const Q=[
 const UI={
  ru:{t:'Какая ты собака-дизайнер?',lead:'Восемь вопросов о правках, дедлайнах и кофе. В конце узнаешь своего тотема на 2027 год и заберёшь его новогоднюю карточку.',go:'Найти тотема',sm:'Займёт около минуты.',
   q:(i,n)=>`Вопрос ${i} из ${n}`,back:'← Назад',kick:'Твой тотем на 2027 год',also:'А ещё в тебе немного от',dl:'↓ Скачать карточку',dlw:'Готовлю…',dlno:'Не получилось скачать',
-  copy:'Скопировать текст',cimg:'Скопировать картинку',cimgok:'Картинка скопирована, вставьте её в чат',cimgno:'Браузер не дал скопировать картинку, скачайте её кнопкой выше',sh:'Поделиться:',copied:'Скопировано, можно отправлять',copyno:'Не получилось скопировать',again:'Пройти ещё раз',idx:'Индекс',
+  shc:'Поделиться карточкой',shcno:'Не получилось поделиться, скачайте карточку',copy:'Скопировать текст',cimg:'Скопировать картинку',cimgok:'Картинка скопирована, вставьте её в чат',cimgno:'Браузер не дал скопировать картинку, скачайте её кнопкой выше',sh:'Поделиться:',copied:'Скопировано, можно отправлять',copyno:'Не получилось скопировать',again:'Пройти ещё раз',idx:'Индекс',
   share:(n,r)=>`Мой дизайнерский тотем на 2027 год — ${n} (${r}). А какая собака ты?`},
  en:{t:'Which design dog are you?',lead:'Eight questions about revisions, deadlines and coffee. At the end you’ll meet your totem dog for 2027 and get its holiday card.',go:'Find my totem',sm:'Takes about a minute.',
   q:(i,n)=>`Question ${i} of ${n}`,back:'← Back',kick:'Your totem dog for 2027',also:'You’re also a bit of',dl:'↓ Download card',dlw:'Preparing…',dlno:'Could not download',
-  copy:'Copy text',cimg:'Copy image',cimgok:'Image copied, paste it into a chat',cimgno:'Your browser blocked copying the image, download it instead',sh:'Share:',copied:'Copied, ready to send',copyno:'Could not copy',again:'Take it again',idx:'Index',
+  shc:'Share the card',shcno:'Could not share, download the card instead',copy:'Copy text',cimg:'Copy image',cimgok:'Image copied, paste it into a chat',cimgno:'Your browser blocked copying the image, download it instead',sh:'Share:',copied:'Copied, ready to send',copyno:'Could not copy',again:'Take it again',idx:'Index',
   share:(n,r)=>`My design totem for 2027 is the ${n} (${r}). Which dog are you?`}
 };
 const $=i=>document.getElementById(i);
@@ -222,6 +224,24 @@ function score(){
  return Object.keys(DOG).sort((a,b)=>(s[b]||0)-(s[a]||0)||(last[b]??-1)-(last[a]??-1));
 }
 function show(v){for(const [k,id] of [['intro','vIntro'],['quiz','vQuiz'],['res','vRes']])$(id).hidden=S.view!==k;}
+/* системное окно «Поделиться»: файл готовим заранее, иначе телефон не откроет окно после нажатия */
+let CARD={key:'',file:null};
+const canCard=()=>{try{return matchMedia('(pointer:coarse)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array(1)],'a.jpg',{type:'image/jpeg'})]})}catch(e){return false}};
+async function prepCard(w){
+ const b=$('shc'),n=`${w}_${S.lay}_ny_${S.lang}`;
+ if(!canCard()){b.hidden=true;return}
+ b.hidden=false;
+ if(CARD.key==n){b.disabled=!CARD.file;return}
+ const job=CARD={key:n,file:null};b.disabled=true;
+ try{
+  const img=new Image();img.src=`dl/${n}.webp`;await img.decode();
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+  const x=c.getContext('2d');x.fillStyle='#231c38';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!blob)throw 0;
+  job.file=new File([blob],`design-dogs-2027_${w}.jpg`,{type:'image/jpeg'});
+  if(CARD==job)b.disabled=false;
+ }catch(e){if(CARD==job){CARD={key:'',file:null};b.hidden=true}}
+}
 function render(){
  const u=UI[S.lang],L=S.lang;
  document.documentElement.lang=L;
@@ -246,6 +266,7 @@ function render(){
   $('rAlso').innerHTML=`<img src="img/${w2}-ny.webp" alt=""><div><span>${u.also}</span><b>${t2[0]}</b></div>`;
   {const msg=u.share(t[0],t[1]),e=encodeURIComponent,SU=shareUrl(w),U=e(SU),M=e(msg);
    $('share').innerHTML=`<span>${u.sh}</span>`+[['Telegram','#2aa3e0',`https://t.me/share/url?url=${U}&text=${M}`],['WhatsApp','#25a35a',`https://wa.me/?text=${e(msg+' '+SU)}`],[L=='ru'?'ВКонтакте':'VK','#2f6fd6',`https://vk.com/share.php?url=${U}&title=${M}`]].map(([n,c,h])=>`<a href="${h}" target="_blank" rel="noopener" style="background:${c}">${n}</a>`).join('')}
+  prepCard(w);$('shc').textContent=u.shc;
   $('dl').hidden=!DL;$('dl').textContent=u.dl;$('copy').textContent=u.copy;$('cimg').textContent=u.cimg;$('again').textContent=u.again+' ↺';
  }
  try{localStorage.setItem('dd27quiz',JSON.stringify(S))}catch(e){}
@@ -279,6 +300,11 @@ $('cimg').addEventListener('click',()=>{
  const u=UI[S.lang],n=`${score()[0]}_${S.lay}_ny_${S.lang}`;
  const png=(async()=>{const img=new Image();img.src=`dl/${n}.webp`;await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))})();
  try{navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>toast(u.cimgok),()=>toast(u.cimgno))}catch(e){toast(u.cimgno)}
+});
+$('shc').addEventListener('click',async()=>{
+ const u=UI[S.lang],w=score()[0],t=DOG[w][S.lang];if(!CARD.file)return;
+ try{await navigator.share({files:[CARD.file],text:u.share(t[0],t[1])+' '+shareUrl(w)})}
+ catch(e){if(!(e&&e.name=='AbortError'))toast(u.shcno)}
 });
 $('dl').addEventListener('click',async()=>{
  const u=UI[S.lang],b=$('dl'),w=score()[0],n=`${w}_${S.lay}_ny_${S.lang}`;b.disabled=true;b.textContent=u.dlw;
