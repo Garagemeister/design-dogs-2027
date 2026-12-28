@@ -3,9 +3,11 @@ const S=fs.mkdtempSync(path.join(os.tmpdir(),'dd27-')),R=path.join(import.meta.d
 const T={'.html':'text/html; charset=utf-8','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const bad=[];const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(R,p);if(!fs.existsSync(f)||(BREAK&&p.includes('img/pug'))){bad.push(p);r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'x/x'});fs.createReadStream(f).pipe(r)}).listen(8127,'127.0.0.1');
 const D=S+'/dls'+Date.now();fs.mkdirSync(D);
-const c=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--disable-gpu','--disable-component-update','--disable-features=OptimizationHints,OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction','--disable-background-networking','--remote-debugging-port=9337','--user-data-dir='+S+'/cht'+Date.now(),'about:blank'],{stdio:'ignore'});
+const PORT=20000+Math.floor(Math.random()*20000); /* свой порт на каждый прогон: иначе можно подключиться к забытому Хрому */
+const c=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--disable-gpu','--disable-component-update','--disable-features=OptimizationHints,OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction','--disable-background-networking','--remote-debugging-port='+PORT,'--user-data-dir='+S+'/cht'+Date.now(),'about:blank'],{stdio:'ignore'});
+process.on('exit',()=>c.kill());for(const e of['uncaughtException','unhandledRejection'])process.on(e,x=>{console.log('✗ ПРОГОН ОБОРВАЛСЯ',x?.cause?.code||x);process.exit(1)});
 const W=ms=>new Promise(r=>setTimeout(r,ms));setTimeout(()=>{console.log('ТАЙМАУТ');c.kill();process.exit(1)},LIVE?110000:55000);
-let t;for(let i=0;i<60&&!t;i++){await W(200);try{t=(await(await fetch('http://127.0.0.1:9337/json')).json()).find(x=>x.type=='page')}catch{}}
+let t;for(let i=0;i<60&&!t;i++){await W(200);try{t=(await(await fetch('http://127.0.0.1:'+PORT+'/json')).json()).find(x=>x.type=='page')}catch{}}
 const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const P={},err=[],ext=new Set;
 ws.onmessage=m=>{m=JSON.parse(m.data);if(m.id)P[m.id]?.(m);if(m.method=='Runtime.exceptionThrown')err.push(m.params.exceptionDetails.exception?.description);if(m.method=='Network.responseReceived'&&m.params.response.status>=400)bad.push(new URL(m.params.response.url).pathname);if(m.method=='Network.requestWillBeSent'&&!/^(blob:|data:)/.test(m.params.request.url)&&!m.params.request.url.startsWith(B))ext.add(m.params.request.url)};
 const s=(method,params={})=>new Promise(r=>{P[++id]=r;ws.send(JSON.stringify({id,method,params}))});
@@ -15,7 +17,7 @@ const shot=async(n,w,h)=>{await s('Emulation.setDeviceMetricsOverride',{width:w,
 let fail=0;const ok=(n,v,x='')=>{if(!v)fail++;console.log(v?'✓':'✗',n,x)};
 for(const d of['Page','Runtime','Network'])await s(d+'.enable');await s('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:D});
 const broken=()=>ev(`(async()=>{await Promise.all([...document.images].filter(i=>i.getAttribute('src')).map(i=>i.decode().catch(()=>{})));return [...document.images].filter(i=>i.getAttribute('src')&&!i.naturalWidth).length})()`);
-await go('/');await shot('quiz-desktop',1280,800);ok('викторина: картинки',await broken()==0);
+await go('/');ok('новый посетитель видит русскую версию',await ev('document.documentElement.lang')=='ru');await shot('quiz-desktop',1280,800);ok('викторина: картинки',await broken()==0);
 await shot('quiz-mobile',390,844);
 await ev(`document.getElementById('start').click()`);for(let i=0;i<8;i++){await ev(`document.querySelectorAll('.opt')[${i%2}].click()`);await W(330)}
 const r=await ev(`({v:!document.getElementById('vRes').hidden,n:document.getElementById('rName').textContent,img:document.getElementById('rImg').src,dl:!document.getElementById('dl').hidden,sh:[...document.querySelectorAll('#share a')].map(a=>decodeURIComponent(a.href)),over:document.documentElement.scrollWidth-innerWidth})`);
