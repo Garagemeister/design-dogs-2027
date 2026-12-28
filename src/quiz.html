@@ -209,11 +209,11 @@ const UI={
  ru:{t:'Какая ты собака-дизайнер?',lead:'Восемь вопросов о правках, дедлайнах и кофе. В конце узнаешь своего тотема на 2027 год и заберёшь его новогоднюю карточку.',go:'Найти тотема',sm:'Займёт около минуты.',
   q:(i,n)=>`Вопрос ${i} из ${n}`,back:'← Назад',kick:'Твой тотем на 2027 год',also:'А ещё в тебе немного от',dl:'↓ Скачать карточку',dlw:'Готовлю…',dlno:'Не получилось скачать',
   shc:'Поделиться карточкой',shcno:'Не получилось поделиться, скачайте карточку',copy:'Скопировать текст',cimg:'Скопировать картинку',cimgok:'Картинка скопирована, вставьте её в чат',cimgno:'Браузер не дал скопировать картинку, скачайте её кнопкой выше',sh:'Поделиться:',copied:'Скопировано, можно отправлять',copyno:'Не получилось скопировать',again:'Пройти ещё раз',idx:'Индекс',
-  share:(n,r)=>`Мой дизайн-тотем на 2027 год — ${n} (${r}). А какая собака ты?`},
+  share:(n,r)=>`Мой дизайн-тотем на 2027 год — ${n} (${r}).\nА какая собака ты?`},
  en:{t:'Which design dog are you?',lead:'Eight questions about revisions, deadlines and coffee. At the end you’ll meet your totem dog for 2027 and get its holiday card.',go:'Find my totem',sm:'Takes about a minute.',
   q:(i,n)=>`Question ${i} of ${n}`,back:'← Back',kick:'Your totem dog for 2027',also:'You’re also a bit of',dl:'↓ Download card',dlw:'Preparing…',dlno:'Could not download',
   shc:'Share the card',shcno:'Could not share, download the card instead',copy:'Copy text',cimg:'Copy image',cimgok:'Image copied, paste it into a chat',cimgno:'Your browser blocked copying the image, download it instead',sh:'Share:',copied:'Copied, ready to send',copyno:'Could not copy',again:'Take it again',idx:'Index',
-  share:(n,r)=>`My design totem for 2027 is the ${n} (${r}). Which dog are you?`}
+  share:(n,r)=>`My design totem for 2027 is the ${n} (${r}).\nWhich dog are you?`}
 };
 const $=i=>document.getElementById(i);
 let S={lang:'ru',ans:[],view:'intro',lay:'stats'},DL=null;
@@ -265,7 +265,7 @@ function render(){
   $('rVerdict').textContent=nb(t[2]);$('rFl').textContent=nb(t[3]);
   $('rAlso').innerHTML=`<img src="img/${w2}-ny.webp" alt=""><div><span>${u.also}</span><b>${t2[0]}</b></div>`;
   {const msg=u.share(t[0],t[1]),e=encodeURIComponent,SU=shareUrl(w),U=e(SU),M=e(msg);
-   $('share').innerHTML=`<span>${u.sh}</span>`+[['Telegram','#2aa3e0',`https://t.me/share/url?url=${U}&text=${M}`],['WhatsApp','#25a35a',`https://wa.me/?text=${e(msg+' '+SU)}`],[L=='ru'?'ВКонтакте':'VK','#2f6fd6',`https://vk.com/share.php?url=${U}&title=${M}`]].map(([n,c,h])=>`<a href="${h}" target="_blank" rel="noopener" style="background:${c}">${n}</a>`).join('')}
+   $('share').innerHTML=`<span>${u.sh}</span>`+[['Telegram','#2aa3e0',`https://t.me/share/url?url=${U}&text=${M}`],['WhatsApp','#25a35a',`https://wa.me/?text=${e(msg+'\n'+SU)}`],[L=='ru'?'ВКонтакте':'VK','#2f6fd6',`https://vk.com/share.php?url=${U}&title=${e(msg.replace('\n',' '))}`]].map(([n,c,h])=>`<a href="${h}" target="_blank" rel="noopener" style="background:${c}">${n}</a>`).join('')}
   prepCard(w);$('shc').textContent=u.shc;
   $('dl').hidden=!DL;$('dl').textContent=u.dl;$('copy').textContent=u.copy;$('cimg').textContent=u.cimg;$('again').textContent=u.again+' ↺';
  }
@@ -294,7 +294,7 @@ $('opts').addEventListener('click',e=>{
 const toast=m=>{$('toast').textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').textContent='',3000)};
 $('copy').addEventListener('click',async()=>{
  const u=UI[S.lang],t=DOG[score()[0]][S.lang];
- try{await navigator.clipboard.writeText(u.share(t[0],t[1])+' '+shareUrl(score()[0]));toast(u.copied)}catch(e){toast(u.copyno)}
+ try{await navigator.clipboard.writeText(u.share(t[0],t[1])+'\n'+shareUrl(score()[0]));toast(u.copied)}catch(e){toast(u.copyno)}
 });
 $('cimg').addEventListener('click',()=>{
  const u=UI[S.lang],n=`${score()[0]}_${S.lay}_ny_${S.lang}`;
@@ -303,7 +303,7 @@ $('cimg').addEventListener('click',()=>{
 });
 $('shc').addEventListener('click',async()=>{
  const u=UI[S.lang],w=score()[0],t=DOG[w][S.lang];if(!CARD.file)return;
- try{await navigator.share({files:[CARD.file],text:u.share(t[0],t[1])+' '+shareUrl(w)})}
+ try{await navigator.share({files:[CARD.file],text:u.share(t[0],t[1])+'\n'+shareUrl(w)})}
  catch(e){if(!(e&&e.name=='AbortError'))toast(u.shcno)}
 });
 $('dl').addEventListener('click',async()=>{

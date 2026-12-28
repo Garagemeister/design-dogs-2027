@@ -61,7 +61,7 @@ def main(base):
                '/og/quiz.jpg')
     q = swap(q, f"const URL_PAGE='{QUIZ}';", "const URL_PAGE=new URL('./',location.href.split('#')[0]).href;")
     q = swap(q, "SH[w]?'https://claude.ai/artifact/'+SH[w]+(S.lang=='en'?'#en':''):URL_PAGE",
-             "URL_PAGE+'t/'+w+'/'+(S.lang=='en'?'#en':'')")
+             "URL_PAGE+w+(S.lang=='en'?'#en':'')")
     q, n = re.subn(r"/\* страницы-открытки[^\n]*\nconst SH=[^\n]*\n", '', q)
     assert n == 1
     q = swap(q, 'DL=null;', SAVE + ';')
@@ -90,18 +90,20 @@ def main(base):
 
     dogs = sorted(p.stem for p in (SRC / 'totems').glob('*.html'))
     assert len(dogs) == 10
-    for dog in dogs:
+    # /<собака>/ — короткий адрес; /t/<собака>/ — прежний, по нему уже разосланы ссылки
+    for dog, folder, up in [(d, f, u) for d in dogs for f, u in ((d, '../'), (f't/{d}', '../../'))]:
+        assert folder.startswith('t/') or not (ASSETS / folder).exists() and folder not in ('t', 'cards'), folder
         t = (SRC / f'totems/{dog}.html').read_text()
         title = re.search('<title>(.*?)</title>', t).group(1)
         verdict = re.search('<p id="v">(.*?)</p>', t).group(1)
-        t = common(t, base, f'/t/{dog}/', '../../', html.unescape(title), html.unescape(verdict), f'/og/{dog}.jpg')
-        t = swap(t, f'.href="{QUIZ}"+(L==\'en\'?\'#en\':\'\')', ".href='../../#'+L")
-        t = swap(t, f'href="{QUIZ}"', 'href="../../"')
+        t = common(t, base, f'/{dog}/', up, html.unescape(title), html.unescape(verdict), f'/og/{dog}.jpg')
+        t = swap(t, f'.href="{QUIZ}"+(L==\'en\'?\'#en\':\'\')', f".href='{up}#'+L")
+        t = swap(t, f'href="{QUIZ}"', f'href="{up}"')
         # картинки открыток совпадают с карточками колоды по содержанию
-        t = swap(t, 'src="card_ru.webp"', f'src="../../dl/{dog}_corner_ny_ru.webp"')
-        t = swap(t, "c.src='card_'+L+'.webp'", f"c.src='../../dl/{dog}_corner_ny_'+L+'.webp'")
-        (OUT / f't/{dog}').mkdir(parents=True)
-        (OUT / f't/{dog}/index.html').write_text(t)
+        t = swap(t, 'src="card_ru.webp"', f'src="{up}dl/{dog}_corner_ny_ru.webp"')
+        t = swap(t, "c.src='card_'+L+'.webp'", f"c.src='{up}dl/{dog}_corner_ny_'+L+'.webp'")
+        (OUT / folder).mkdir(parents=True)
+        (OUT / folder / 'index.html').write_text(t)
 
     for p in OUT.rglob('*.html'):
         low = p.read_text().lower()
