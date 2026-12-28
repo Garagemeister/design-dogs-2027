@@ -16,7 +16,9 @@
 
 ## Выкладка
 
-Сайт живёт на хостинге Гитхаба: https://garagemeister.github.io/design-dogs-2027/
+Сайт: https://designdogs.ru/ (хостинг Гитхаба, домен куплен в Рег.ру 2026-12-28).
+
+Записи домена: четыре `A @` на 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153 и `CNAME www` на garagemeister.github.io. Если сайт закрывается, записи нужно удалить: иначе адрес может занять посторонний.
 
     ./publish.sh
 
@@ -25,7 +27,7 @@
 ## Проверка
 
     python3 build.py http://localhost:8127 && node check.mjs
-    node check.mjs https://garagemeister.github.io/design-dogs-2027   # живой сайт
+    node check.mjs https://designdogs.ru   # живой сайт
 
 Проходит сайт в Хроме. `node check.mjs break` прячет одну картинку: проверка должна найти ошибку. После проверки собрать заново с настоящим адресом.
 
