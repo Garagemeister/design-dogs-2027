@@ -224,6 +224,21 @@ function score(){
  return Object.keys(DOG).sort((a,b)=>(s[b]||0)-(s[a]||0)||(last[b]??-1)-(last[a]??-1));
 }
 function show(v){for(const [k,id] of [['intro','vIntro'],['quiz','vQuiz'],['res','vRes']])$(id).hidden=S.view!==k;}
+/* картинка для чата: карточка на фоне сайта. Без прозрачности, иначе мессенджеры делают углы белыми */
+async function picture(n,type,q){
+ const img=new Image();img.src=`dl/${n}.webp`;await img.decode();
+ const w=img.naturalWidth,h=img.naturalHeight,k=w/798,W=Math.round(1298*k),H=h+Math.round(400*k);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#201a30';x.fillRect(0,0,W,H);
+ for(const [cx,cy,rx,ry,rgb] of [[0,0,1080*k,680*k,'46,36,73'],[W,H,2200*k,880*k,'38,49,79']]){
+  x.save();x.translate(cx,cy);x.scale(rx,ry);const g=x.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,`rgba(${rgb},1)`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore()}
+ for(const [dx,dy,r,a] of [[40,60,1.5,.27],[180,240,1,.2],[300,120,2,.17]])
+  for(let i=0;i<4;i++)for(let j=0;j<5;j++){x.fillStyle=`rgba(255,255,255,${a})`;x.beginPath();x.arc((8+dx+i*380)*k,(43+dy+(j-1)*340)*k,r*k,0,7);x.fill()}
+ x.shadowColor='#0009';x.shadowBlur=100*k;x.shadowOffsetY=44*k;
+ x.drawImage(img,Math.round((W-w)/2),Math.round(200*k));
+ const b=await new Promise(r=>c.toBlob(r,type,q));if(!b)throw 0;return b;
+}
 /* системное окно «Поделиться»: файл готовим заранее, иначе телефон не откроет окно после нажатия */
 let CARD={key:'',file:null};
 const canCard=()=>{try{return matchMedia('(pointer:coarse)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array(1)],'a.jpg',{type:'image/jpeg'})]})}catch(e){return false}};
@@ -234,10 +249,7 @@ async function prepCard(w){
  if(CARD.key==n){b.disabled=!CARD.file;return}
  const job=CARD={key:n,file:null};b.disabled=true;
  try{
-  const img=new Image();img.src=`dl/${n}.webp`;await img.decode();
-  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
-  const x=c.getContext('2d');x.fillStyle='#231c38';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!blob)throw 0;
+  const blob=await picture(n,'image/jpeg',.92);
   job.file=new File([blob],`design-dogs-2027_${w}.jpg`,{type:'image/jpeg'});
   if(CARD==job)b.disabled=false;
  }catch(e){if(CARD==job){CARD={key:'',file:null};b.hidden=true}}
@@ -298,7 +310,7 @@ $('copy').addEventListener('click',async()=>{
 });
 $('cimg').addEventListener('click',()=>{
  const u=UI[S.lang],n=`${score()[0]}_${S.lay}_ny_${S.lang}`;
- const png=(async()=>{const img=new Image();img.src=`dl/${n}.webp`;await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))})();
+ const png=picture(n,'image/png');
  try{navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>toast(u.cimgok),()=>toast(u.cimgno))}catch(e){toast(u.cimgno)}
 });
 $('shc').addEventListener('click',async()=>{
@@ -309,10 +321,7 @@ $('shc').addEventListener('click',async()=>{
 $('dl').addEventListener('click',async()=>{
  const u=UI[S.lang],b=$('dl'),w=score()[0],n=`${w}_${S.lay}_ny_${S.lang}`;b.disabled=true;b.textContent=u.dlw;
  try{
-  const img=new Image();img.src=`dl/${n}.webp`;await img.decode();
-  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);
-  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
-  await DL.save({filename:`design-dogs-2027_${n}.png`,data:blob});
+  await DL.save({filename:`design-dogs-2027_${n}.jpg`,data:await picture(n,'image/jpeg',.92)});
  }catch(err){if(!(err&&err.code=='declined'))toast(u.dlno)}
  b.disabled=false;b.textContent=u.dl;
 });

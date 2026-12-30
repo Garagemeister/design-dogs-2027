@@ -39,7 +39,7 @@ await go('/#en');ok('викторина по #en на английском',awai
 await go('/cards/#ru');ok('колода: 10 карточек, картинки',await ev(`document.querySelectorAll('.card').length`)==10&&await broken()==0);await shot('cards-desktop',1280,800);await shot('cards-mobile',390,844);
 ok('колода → викторина',await ev(`document.getElementById('quiz').href`)==B+'/#ru');
 for(const [ny,lay] of [['0','stats'],['1','corner']]){await ev(`document.querySelector('#ny [data-v="${ny}"]').click();document.querySelector('#lay [data-v="${lay}"]').click();document.querySelectorAll('.dl')[8].click()`);await W(1200)}
-const f=fs.readdirSync(D);ok('скачано 3 PNG',f.length==3&&f.every(x=>fs.readFileSync(D+'/'+x).subarray(1,4)=='PNG'),f.join(', '));
+const f=fs.readdirSync(D);const pn=f.filter(x=>fs.readFileSync(D+'/'+x).subarray(1,4)=='PNG'),jp=f.filter(x=>fs.readFileSync(D+'/'+x).readUInt16BE(0)==0xffd8);ok('скачано: из викторины JPEG, из колоды 2 PNG',f.length==3&&pn.length==2&&jp.length==1,f.join(', '));console.log('  файлы:',D);
 for(const k of fs.readdirSync(R+'/t'))for(const [a,l] of[[`/${k}`,'ru'],[`/${k}`,'en'],[`/t/${k}/`,'ru']]){await go(`${a}#${l}`);const h=await ev(`document.getElementById('go').href`),o=await ev(`document.querySelector('[property="og:image"]').content`);const st=(await fetch(o)).status;ok(`открытка ${a} ${l}`,await ev('document.documentElement.lang')==l&&await broken()==0&&h==B+'/#'+l&&st==200)}
 await shot('totem',1280,800);
 for(const o of['quiz','cards'])ok('обложка '+o,await (async()=>{const r=await fetch(B+'/og/'+o+'.jpg'),n=(await r.arrayBuffer()).byteLength;return r.status==200&&n<300000})());
